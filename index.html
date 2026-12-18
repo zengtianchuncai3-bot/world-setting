@@ -1,0 +1,436 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>種族設定シート</title>
+
+    <style>
+        /* ページ全体 */
+        body {
+            background-color: #101014;
+            color: #eeeeee;
+            font-family: sans-serif;
+            margin: 0;
+            padding: 30px 15px;
+        }
+
+        /* 設定シート本体 */
+        .sheet {
+            max-width: 800px;
+            margin: auto;
+            padding: 24px;
+            background-color: #19191f;
+            border: 1px solid #38383f;
+            border-radius: 12px;
+        }
+
+        h1 {
+            font-size: 22px;
+            margin-top: 0;
+        }
+
+        /* 入力欄共通 */
+        input, textarea {
+            box-sizing: border-box;
+            width: 100%;
+            background-color: #24242c;
+            color: #eeeeee;
+            border: 1px solid #40404a;
+            border-radius: 5px;
+            padding: 10px;
+            font: inherit;
+        }
+
+        input:focus, textarea:focus {
+            outline: 1px solid #a18acb;
+        }
+
+        /* 種族名 */
+        #raceName {
+            font-size: 20px;
+            font-weight: bold;
+        }
+
+        /* 画像アップロード欄 */
+        .image-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 220px;
+            margin: 20px 0;
+            border: 2px dashed #555560;
+            border-radius: 8px;
+            cursor: pointer;
+            overflow: hidden;
+            background-color: #202027;
+        }
+
+        .image-area:hover {
+            border-color: #a18acb;
+        }
+
+        .image-area img {
+            display: block;
+            max-width: 100%;
+            max-height: 500px;
+            object-fit: contain;
+        }
+
+        #imageInput {
+            display: none;
+        }
+
+        #imageText {
+            color: #aaaaaa;
+            padding: 20px;
+        }
+
+        /* 設定テーブル */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        th, td {
+            padding: 8px 5px;
+            border-bottom: 1px solid #33333c;
+            text-align: left;
+            vertical-align: top;
+        }
+
+        th {
+            color: #aaaaaa;
+            font-size: 14px;
+        }
+
+        .item-column {
+            width: 30%;
+        }
+
+        .delete-column {
+            width: 35px;
+        }
+
+        textarea {
+            min-height: 48px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        /* ボタン */
+        button {
+            background-color: #35353f;
+            color: white;
+            border: 1px solid #50505c;
+            border-radius: 5px;
+            padding: 10px 14px;
+            cursor: pointer;
+            font: inherit;
+        }
+
+        button:hover {
+            background-color: #484855;
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            color: #999999;
+            padding: 10px 5px;
+        }
+
+        .delete-btn:hover {
+            color: #ff7777;
+        }
+
+        /* 項目追加欄 */
+        .add-area {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .add-area button {
+            white-space: nowrap;
+        }
+
+        .save-status {
+            color: #999999;
+            font-size: 12px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="sheet">
+
+    <h1>種族設定シート</h1>
+
+    <!-- 種族名 -->
+    <input
+        type="text"
+        id="raceName"
+        placeholder="種族名を入力"
+    >
+
+    <!-- 画像アップロード -->
+    <label class="image-area" for="imageInput">
+
+        <span id="imageText">
+            ＋ クリックして画像をアップロード
+        </span>
+
+        <img id="preview" alt="種族参考画像" hidden>
+
+    </label>
+
+    <input
+        type="file"
+        id="imageInput"
+        accept="image/*"
+    >
+
+    <!-- 設定一覧 -->
+    <table>
+        <thead>
+            <tr>
+                <th class="item-column">項目</th>
+                <th>設定</th>
+                <th class="delete-column"></th>
+            </tr>
+        </thead>
+
+        <tbody id="settingList"></tbody>
+    </table>
+
+    <!-- 項目追加 -->
+    <div class="add-area">
+        <input
+            type="text"
+            id="newItem"
+            placeholder="追加したい項目名"
+        >
+
+        <button onclick="addNewItem()">
+            ＋ 項目追加
+        </button>
+    </div>
+
+    <p class="save-status" id="saveStatus">
+        入力内容は自動保存されます
+    </p>
+
+</div>
+
+<script>
+
+    // 初期項目
+    const defaultItems = [
+        "身体構造",
+        "生息地域",
+        "寿命",
+        "得意分野",
+        "種族スキル",
+        "他種族との関係",
+        "文化",
+        "能力値補正"
+    ];
+
+    const settingList = document.getElementById("settingList");
+    const raceName = document.getElementById("raceName");
+    const preview = document.getElementById("preview");
+    const imageText = document.getElementById("imageText");
+    const newItem = document.getElementById("newItem");
+    const saveStatus = document.getElementById("saveStatus");
+
+    // 項目を1行作成する
+    function addRow(name = "", value = "") {
+
+        const row = document.createElement("tr");
+
+        // 左側：項目名
+        const nameCell = document.createElement("td");
+        const nameInput = document.createElement("input");
+
+        nameInput.type = "text";
+        nameInput.value = name;
+        nameInput.placeholder = "項目名";
+
+        nameCell.appendChild(nameInput);
+
+        // 右側：設定内容
+        const valueCell = document.createElement("td");
+        const valueInput = document.createElement("textarea");
+
+        valueInput.value = value;
+        valueInput.placeholder = "設定を入力";
+
+        valueCell.appendChild(valueInput);
+
+        // 削除ボタン
+        const deleteCell = document.createElement("td");
+        const deleteButton = document.createElement("button");
+
+        deleteButton.textContent = "×";
+        deleteButton.className = "delete-btn";
+
+        deleteButton.onclick = function () {
+            row.remove();
+            saveData();
+        };
+
+        deleteCell.appendChild(deleteButton);
+
+        // テーブルに追加
+        row.appendChild(nameCell);
+        row.appendChild(valueCell);
+        row.appendChild(deleteCell);
+
+        settingList.appendChild(row);
+
+        // 入力するたびに保存
+        nameInput.addEventListener("input", saveData);
+        valueInput.addEventListener("input", saveData);
+    }
+
+    // 任意の項目を追加する
+    function addNewItem() {
+
+        const name = newItem.value.trim();
+
+        if (name === "") {
+            return;
+        }
+
+        addRow(name);
+
+        newItem.value = "";
+
+        saveData();
+    }
+
+    // Enterキーでも項目を追加
+    newItem.addEventListener("keydown", function (event) {
+
+        if (event.key === "Enter") {
+            addNewItem();
+        }
+
+    });
+
+    // アップロードした画像を表示
+    document.getElementById("imageInput")
+        .addEventListener("change", function (event) {
+
+        const file = event.target.files[0];
+
+        if (!file) {
+            return;
+        }
+
+        const reader = new FileReader();
+
+        reader.onload = function (event) {
+
+            preview.src = event.target.result;
+            preview.hidden = false;
+            imageText.hidden = true;
+
+            saveData();
+        };
+
+        reader.readAsDataURL(file);
+
+    });
+
+    // 入力内容をブラウザに保存
+    function saveData() {
+
+        const items = [];
+
+        settingList.querySelectorAll("tr")
+            .forEach(function (row) {
+
+            items.push({
+                name: row.querySelector("input").value,
+                value: row.querySelector("textarea").value
+            });
+
+        });
+
+        const data = {
+            raceName: raceName.value,
+            image: preview.getAttribute("src") || "",
+            items: items
+        };
+
+        try {
+
+            localStorage.setItem(
+                "raceSheet",
+                JSON.stringify(data)
+            );
+
+            saveStatus.textContent = "保存済み";
+
+        } catch (error) {
+
+            saveStatus.textContent =
+                "保存できませんでした。画像容量などを確認してください。";
+
+        }
+    }
+
+    // 保存したデータを読み込む
+    function loadData() {
+
+        let data = null;
+
+        try {
+
+            data = JSON.parse(
+                localStorage.getItem("raceSheet")
+            );
+
+        } catch (error) {
+            console.error(error);
+        }
+
+        if (data) {
+
+            raceName.value = data.raceName || "";
+
+            if (data.image) {
+                preview.src = data.image;
+                preview.hidden = false;
+                imageText.hidden = true;
+            }
+
+            data.items.forEach(function (item) {
+                addRow(item.name, item.value);
+            });
+
+        } else {
+
+            defaultItems.forEach(function (name) {
+                addRow(name);
+            });
+
+        }
+    }
+
+    raceName.addEventListener("input", saveData);
+
+    // ページを開いたときに実行
+    loadData();
+
+</script>
+
+</body>
+</html>
